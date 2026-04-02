@@ -1,0 +1,324 @@
+import json
+import os
+from datetime import datetime
+
+# Database soal matematika per mata pelajaran
+math_questions = {
+    "aljabar": [
+        {"question": "Berapa hasil dari 2x + 3x?", "answer": "5x", "points": 10},
+        {"question": "Jika x = 5, berapa nilai dari 3x - 7?", "answer": "8", "points": 15},
+        {"question": "Sederhanakan: 4a + 2b - a + 3b", "answer": "3a+5b", "points": 20},
+        {"question": "Faktorkan: x² + 5x + 6", "answer": "(x+2)(x+3)", "points": 25},
+        {"question": "Berapa hasil dari (x+3)(x-2)?", "answer": "x²+x-6", "points": 20}
+    ],
+    "geometri": [
+        {"question": "Berapa jumlah sudut dalam segitiga?", "answer": "180", "points": 10},
+        {"question": "Rumus luas persegi panjang adalah?", "answer": "panjang x lebar", "points": 10},
+        {"question": "Berapa sisi yang dimiliki kubus?", "answer": "6", "points": 15},
+        {"question": "Rumus keliling lingkaran adalah?", "answer": "2πr", "points": 20},
+        {"question": "Berapa diagonal sisi pada kubus?", "answer": "12", "points": 25}
+    ],
+    "aritmetika": [
+        {"question": "Berapa hasil 125 + 375?", "answer": "500", "points": 10},
+        {"question": "Berapa hasil 15 x 8?", "answer": "120", "points": 10},
+        {"question": "Berapa hasil 144 ÷ 12?", "answer": "12", "points": 15},
+        {"question": "Berapa 25% dari 200?", "answer": "50", "points": 15},
+        {"question": "Akar kuadrat dari 169 adalah?", "answer": "13", "points": 20}
+    ],
+    "statistika": [
+        {"question": "Rata-rata dari data 5,7,9,11,13 adalah?", "answer": "9", "points": 15},
+        {"question": "Median dari data 3,5,7,9,11 adalah?", "answer": "7", "points": 15},
+        {"question": "Modus dari data 2,3,3,4,5,5,5,6 adalah?", "answer": "5", "points": 20},
+        {"question": "Range dari data 10,15,20,25,30 adalah?", "answer": "20", "points": 20},
+        {"question": "Jika rata-rata 5 angka adalah 12, berapa jumlah kelima angka tersebut?", "answer": "60", "points": 25}
+    ]
+}
+
+def save_score(name, kelas, mapel, score, total_points, correct_answers, total_questions):
+    """Menyimpan skor ke file JSON dengan informasi kelas dan mapel"""
+    score_data = {
+        "id": datetime.now().strftime("%Y%m%d%H%M%S"),
+        "name": name,
+        "kelas": kelas,
+        "mapel": mapel,
+        "score": score,
+        "total_points": total_points,
+        "percentage": (score / total_points) * 100 if total_points > 0 else 0,
+        "correct_answers": correct_answers,
+        "total_questions": total_questions,
+        "date": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    }
+    
+    # Load existing data atau buat baru
+    if os.path.exists("scores_math.json"):
+        with open("scores_math.json", "r") as file:
+            scores = json.load(file)
+    else:
+        scores = []
+    
+    scores.append(score_data)
+    
+    # Simpan kembali ke file
+    with open("scores_math.json", "w") as file:
+        json.dump(scores, file, indent=4)
+    
+    return score_data
+
+def display_scores_by_filter(name_filter=None, kelas_filter=None, mapel_filter=None):
+    """Menampilkan skor berdasarkan filter nama, kelas, dan mapel"""
+    if not os.path.exists("scores_math.json"):
+        print("\n❌ Belum ada skor yang tersimpan!")
+        return []
+    
+    with open("scores_math.json", "r") as file:
+        all_scores = json.load(file)
+    
+    if not all_scores:
+        print("\n❌ Belum ada skor yang tersimpan!")
+        return []
+    
+    # Filter data
+    filtered_scores = all_scores
+    
+    if name_filter:
+        filtered_scores = [s for s in filtered_scores if name_filter.lower() in s["name"].lower()]
+    
+    if kelas_filter:
+        filtered_scores = [s for s in filtered_scores if kelas_filter.lower() == s["kelas"].lower()]
+    
+    if mapel_filter:
+        filtered_scores = [s for s in filtered_scores if mapel_filter.lower() == s["mapel"].lower()]
+    
+    if not filtered_scores:
+        print("\n❌ Tidak ada data yang cocok dengan filter tersebut!")
+        return []
+    
+    # Tampilkan hasil
+    print("\n" + "="*80)
+    print("🏆 DAFTAR SKOR MATEMATIKA 🏆".center(80))
+    print("="*80)
+    
+    # Urutkan berdasarkan skor tertinggi
+    filtered_scores_sorted = sorted(filtered_scores, key=lambda x: x["score"], reverse=True)
+    
+    for i, score in enumerate(filtered_scores_sorted, 1):
+        print(f"{i}. {score['name']:<15} | Kelas: {score['kelas']:<5} | "
+              f"Mapel: {score['mapel']:<12} | Skor: {score['score']:>3}/{score['total_points']} | "
+              f"({score['correct_answers']}/{score['total_questions']}) | {score['percentage']:.1f}%")
+        print(f"   📅 {score['date']}")
+        print(f"   {'-'*76}")
+    
+    print("="*80)
+    return filtered_scores
+
+def show_statistics():
+    """Menampilkan statistik keseluruhan"""
+    if not os.path.exists("scores_math.json"):
+        print("\n❌ Belum ada data statistik!")
+        return
+    
+    with open("scores_math.json", "r") as file:
+        all_scores = json.load(file)
+    
+    if not all_scores:
+        print("\n❌ Belum ada data statistik!")
+        return
+    
+    print("\n" + "="*60)
+    print("📊 STATISTIK PERMAINAN 📊".center(60))
+    print("="*60)
+    
+    total_players = len(all_scores)
+    avg_score = sum(s["percentage"] for s in all_scores) / total_players
+    highest_score = max(all_scores, key=lambda x: x["percentage"])
+    lowest_score = min(all_scores, key=lambda x: x["percentage"])
+    
+    # Statistik per mata pelajaran
+    subjects = {}
+    for score in all_scores:
+        mapel = score["mapel"]
+        if mapel not in subjects:
+            subjects[mapel] = {"total": 0, "sum_percentage": 0}
+        subjects[mapel]["total"] += 1
+        subjects[mapel]["sum_percentage"] += score["percentage"]
+    
+    print(f"📌 Total Pemain: {total_players}")
+    print(f"📌 Rata-rata Skor: {avg_score:.1f}%")
+    print(f"🏆 Skor Tertinggi: {highest_score['name']} ({highest_score['kelas']}) - {highest_score['percentage']:.1f}%")
+    print(f"📉 Skor Terendah: {lowest_score['name']} ({lowest_score['kelas']}) - {lowest_score['percentage']:.1f}%")
+    
+    print("\n📚 Statistik per Mata Pelajaran:")
+    for mapel, stats in subjects.items():
+        avg = stats["sum_percentage"] / stats["total"]
+        print(f"   • {mapel.capitalize()}: {stats['total']} pemain | Rata-rata: {avg:.1f}%")
+    
+    print("="*60)
+
+def play_math_game():
+    """Fungsi utama permainan matematika"""
+    print("\n" + "="*60)
+    print("🎮 GAME TEBAK-TEBAKAN MATEMATIKA 🎮".center(60))
+    print("="*60)
+    
+    # Input data pemain
+    print("\n📝 Silakan isi data diri Anda:")
+    name = input("Nama lengkap: ").strip()
+    if not name:
+        name = "Pemain Anonim"
+    
+    kelas = input("Kelas (contoh: 7A, 8B, 9C): ").strip().upper()
+    if not kelas:
+        kelas = "Umum"
+    
+    # Pilih mata pelajaran
+    print("\n📚 Pilih Mata Pelajaran:")
+    subject_list = list(math_questions.keys())
+    for i, subject in enumerate(subject_list, 1):
+        print(f"{i}. {subject.capitalize()}")
+    
+    while True:
+        try:
+            choice = int(input("\nPilih nomor (1-4): ").strip())
+            if 1 <= choice <= len(subject_list):
+                mapel = subject_list[choice-1]
+                break
+            else:
+                print(f"❌ Pilihan tidak valid! Masukkan angka 1-{len(subject_list)}")
+        except ValueError:
+            print("❌ Masukkan angka yang valid!")
+    
+    questions = math_questions[mapel]
+    
+    print(f"\n✨ Selamat datang {name} (Kelas {kelas})!")
+    print(f"📖 Mata Pelajaran: {mapel.capitalize()}")
+    print("Jawab dengan mengetik jawaban yang benar (tidak case sensitive)")
+    print("Setiap jawaban benar mendapat poin sesuai tingkat kesulitan\n")
+    
+    score = 0
+    correct_answers = 0
+    total_points = sum(q["points"] for q in questions)
+    
+    for i, q in enumerate(questions, 1):
+        print(f"\n📝 Soal {i}/{len(questions)}:")
+        print(f"❓ {q['question']}")
+        print(f"💯 Poin: {q['points']}")
+        
+        user_answer = input("Jawaban Anda: ").strip().lower()
+        
+        # Hapus spasi berlebih untuk perbandingan
+        user_answer = ' '.join(user_answer.split())
+        correct_answer = q["answer"].lower()
+        
+        if user_answer == correct_answer:
+            score += q["points"]
+            correct_answers += 1
+            print(f"✅ BENAR! +{q['points']} poin")
+        else:
+            print(f"❌ SALAH! Jawaban yang benar adalah: {q['answer']}")
+    
+    # Tampilkan hasil akhir
+    print("\n" + "="*60)
+    print("📊 HASIL AKHIR 📊".center(60))
+    print("="*60)
+    print(f"👤 Nama: {name}")
+    print(f"📚 Kelas: {kelas}")
+    print(f"📖 Mata Pelajaran: {mapel.capitalize()}")
+    print(f"🎯 Skor: {score}/{total_points}")
+    print(f"✅ Jawaban Benar: {correct_answers}/{len(questions)}")
+    print(f"📈 Persentase: {(score/total_points)*100:.1f}%")
+    
+    # Penilaian
+    percentage = (score/total_points)*100
+    if percentage >= 85:
+        print("\n🏆 ISTIMEWA! Anda penguasa matematika! 🏆")
+    elif percentage >= 70:
+        print("\n👍 SANGAT BAIK! Terus pertahankan! 👍")
+    elif percentage >= 55:
+        print("\n📚 BAIK! Tingkatkan lagi pemahaman Anda! 📚")
+    elif percentage >= 40:
+        print("\n💪 CUKUP! Perlu belajar lebih giat! 💪")
+    else:
+        print("\n📖 MULAI BELAJAR! Jangan menyerah, coba lagi! 📖")
+    
+    # Simpan skor
+    score_data = save_score(name, kelas, mapel, score, total_points, correct_answers, len(questions))
+    print(f"\n✨ Skor Anda telah disimpan! ✨")
+    
+    return score_data
+
+def main():
+    """Menu utama game"""
+    while True:
+        print("\n" + "="*50)
+        print("🎮 MENU UTAMA GAME MATEMATIKA 🎮".center(50))
+        print("="*50)
+        print("1. 🎯 Mulai Game")
+        print("2. 🏆 Lihat Skor (Semua)")
+        print("3. 🔍 Cari Skor Berdasarkan Nama")
+        print("4. 📚 Cari Skor Berdasarkan Kelas")
+        print("5. 📖 Cari Skor Berdasarkan Mapel")
+        print("6. 📊 Lihat Statistik")
+        print("7. ❌ Keluar")
+        print("="*50)
+        
+        choice = input("Pilih menu (1-7): ").strip()
+        
+        if choice == "1":
+            play_math_game()
+            input("\nTekan Enter untuk kembali ke menu...")
+        
+        elif choice == "2":
+            display_scores_by_filter()
+            input("\nTekan Enter untuk kembali ke menu...")
+        
+        elif choice == "3":
+            name = input("\nMasukkan nama yang dicari: ").strip()
+            if name:
+                display_scores_by_filter(name_filter=name)
+            else:
+                print("❌ Nama tidak boleh kosong!")
+            input("\nTekan Enter untuk kembali ke menu...")
+        
+        elif choice == "4":
+            kelas = input("\nMasukkan kelas yang dicari (contoh: 7A): ").strip().upper()
+            if kelas:
+                display_scores_by_filter(kelas_filter=kelas)
+            else:
+                print("❌ Kelas tidak boleh kosong!")
+            input("\nTekan Enter untuk kembali ke menu...")
+        
+        elif choice == "5":
+            print("\nPilih Mata Pelajaran:")
+            subject_list = list(math_questions.keys())
+            for i, subject in enumerate(subject_list, 1):
+                print(f"{i}. {subject.capitalize()}")
+            
+            try:
+                sub_choice = int(input("\nPilih nomor (1-4): ").strip())
+                if 1 <= sub_choice <= len(subject_list):
+                    mapel = subject_list[sub_choice-1]
+                    display_scores_by_filter(mapel_filter=mapel)
+                else:
+                    print("❌ Pilihan tidak valid!")
+            except ValueError:
+                print("❌ Masukkan angka yang valid!")
+            input("\nTekan Enter untuk kembali ke menu...")
+        
+        elif choice == "6":
+            show_statistics()
+            input("\nTekan Enter untuk kembali ke menu...")
+        
+        elif choice == "7":
+            print("\n👋 Terima kasih sudah belajar matematika! Sampai jumpa! 👋")
+            break
+        
+        else:
+            print("\n❌ Pilihan tidak valid! Silakan pilih 1-7.")
+
+if __name__ == "__main__":
+    # Buat folder data jika belum ada
+    if not os.path.exists("scores_math.json"):
+        with open("scores_math.json", "w") as file:
+            json.dump([], file)
+    
+    main()
